@@ -15,7 +15,6 @@ router = APIRouter()
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
-
 fake_user_db = {
     "admin": {
         "username": "admin",
@@ -46,7 +45,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(password: str) -> str:
     return password_hash.hash(password)
 
-def authenticate_user(fake_db: dict[str, str], username: str, password: str) -> User | bool:
+def authenticate_user(fake_db: dict[str, dict[str, str | bool]], username: str, password: str) -> User | bool:
     user = get_user(fake_db,username)
     if not user:
         return False
@@ -67,10 +66,14 @@ def create_access_token(data: dict[str, str], expires_delta: timedelta | None = 
 def fake_hash_password(password: str):
     return "fakehashed" + password
 
-def get_user(db, username: str):
+def get_user(db, username: str) -> User:
     if username in db:
         user_dict = db[username]
         return User(**user_dict)
+    raise HTTPException(
+        status_code=401,
+        detail="Unauthorized"
+    )
 
 def fake_decode_token(token: str):
     user = get_user(fake_user_db, token)
